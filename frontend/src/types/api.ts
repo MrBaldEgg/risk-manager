@@ -1,0 +1,72 @@
+export type UserRole = 'admin' | 'entrepreneur' | 'guest';
+
+export interface UserCreate {
+  email: string;
+  password: string;
+  full_name?: string;
+  company_name?: string;
+  phone?: string;
+}
+
+export interface UserLogin {
+  email: string;
+  password: string;
+}
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  full_name?: string | null;
+  company_name?: string | null;
+  phone?: string | null;
+  role: UserRole;
+  is_active: boolean;
+  is_verified: boolean;
+  created_at: string;
+  last_login?: string | null;
+}
+
+export interface Token {
+  access_token: string;
+  token_type: string;
+}
+
+export type BusinessSphere =
+  | 'retail'
+  | 'services'
+  | 'production'
+  | 'it'
+  | 'construction'
+  | 'logistics'
+  | 'finance'
+  | 'other';
+
+export type ProjectStatus =
+  | 'draft'
+  | 'in_analysis'
+  | 'completed'
+  | 'archived';
+
+export interface ProjectCreate {
+  name: string;
+  description?: string | null;
+  sphere?: BusinessSphere;
+}
+
+export interface ProjectUpdate {
+  name?: string;
+  description?: string | null;
+  sphere?: BusinessSphere;
+  status?: ProjectStatus;
+}
+
+export interface ProjectResponse {
+  id: string;
+  owner_id: string;
+  name: string;
+  description?: string | null;
+  sphere: BusinessSphere;
+  status: ProjectStatus;
+  created_at: string;
+  updated_at: string;
+}

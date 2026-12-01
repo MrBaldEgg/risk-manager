@@ -1,0 +1,56 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import AppLayout from './components/AppLayout';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ProjectsPage from './pages/ProjectsPage';
+import ProjectCreatePage from './pages/ProjectCreatePage';
+import ProjectDetailPage from './pages/ProjectDetailPage';
+import './App.css';
+
+function Protected({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <AppLayout>{children}</AppLayout>
+    </ProtectedRoute>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/projects"
+            element={
+              <Protected>
+                <ProjectsPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/projects/new"
+            element={
+              <Protected>
+                <ProjectCreatePage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/projects/:id"
+            element={
+              <Protected>
+                <ProjectDetailPage />
+              </Protected>
+            }
+          />
+          <Route path="*" element={<Navigate to="/projects" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

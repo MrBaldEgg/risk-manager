@@ -34,8 +34,6 @@ build/
 # Jupyter
 .ipynb_checkpoints/
 
-# Alembic (только если не хотите коммитить версии)
-# alembic/versions/*.py  # Лучше КОММИТИТЬ миграции!
 
 # OS
 .DS_Store

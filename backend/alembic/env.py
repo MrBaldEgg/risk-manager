@@ -78,8 +78,9 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     asyncio.run(run_async_migrations())
-
 
 # Определяем режим: online (подключение к БД) или offline (генерация SQL)
 if context.is_offline_mode():

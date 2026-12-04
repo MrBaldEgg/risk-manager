@@ -70,3 +70,63 @@ export interface ProjectResponse {
   created_at: string;
   updated_at: string;
 }
+
+export interface QuestionResponse {
+  id: string;
+  text: string;
+  category: string;
+  order: number;
+  is_required: boolean;
+  hint?: string | null;
+}
+
+export interface AnswerCreate {
+  question_id: string;
+  text: string;
+}
+
+export interface SubmitRequest {
+  project_id: string;
+  answers: AnswerCreate[];
+}
+
+export interface AnalysisResponse {
+  id: string;
+  status: string;
+  user_id: string;
+  project_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type RiskCategory =
+  | 'operational'
+  | 'financial'
+  | 'personnel'
+  | 'legal'
+  | 'market'
+  | 'reputational'
+  | 'it';
+
+export type RiskPriority = 'low' | 'medium' | 'high';
+
+export interface RiskResponse {
+  id: string;
+  project_id: string;
+  title: string;
+  description?: string | null;
+  category: RiskCategory;
+  probability: number;
+  impact: number;
+  priority?: RiskPriority | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RiskUpdate {
+  title?: string;
+  description?: string | null;
+  category?: RiskCategory;
+  probability?: number;
+  impact?: number;
+}

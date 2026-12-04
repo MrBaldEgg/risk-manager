@@ -46,3 +46,8 @@ Thumbs.db
 
 # Локальные настройки
 *.local
+
+# Node
+node_modules/
+dist/
+.vite/

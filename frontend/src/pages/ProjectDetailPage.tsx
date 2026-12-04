@@ -85,17 +85,14 @@ export default function ProjectDetailPage() {
       </div>
 
       <div className="detail-actions">
-        <button className="btn" disabled title="Появится в следующей фазе">
+        <Link to={`/projects/${project.id}/questionnaire`} className="btn">
           Пройти анкету рисков
-        </button>
+        </Link>
         <button className="btn btn-danger" onClick={onDelete}>
           Удалить проект
         </button>
       </div>
 
-      <p className="muted" style={{ marginTop: '1.5rem' }}>
-        Модуль анкетирования и матрица рисков появятся на следующем шаге.
-      </p>
     </>
   );
 }

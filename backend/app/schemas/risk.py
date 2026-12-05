@@ -36,3 +36,12 @@ class RiskResponse(RiskBase):
     updated_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
+
+
+class ConcernCreate(BaseModel):
+    text: str = Field(..., min_length=3, max_length=2000)
+
+
+class ConcernResponse(BaseModel):
+    analysis_id: str
+    risks: list[RiskResponse]

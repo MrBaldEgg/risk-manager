@@ -4,7 +4,7 @@ from app.db.base import Base
 
 
 class Answer(Base):
-    """Модель ответа пользователя на вопрос анкеты"""
+    # Модель ответа пользователя на вопрос анкеты
     
     __tablename__ = "answers"
     
@@ -29,6 +29,7 @@ class Answer(Base):
         nullable=False,
         comment="Вопрос анкеты"
     )
+    display_category = Column(String(50), nullable=True)
     
     # Связи
     analysis = relationship("RiskAnalysis", back_populates="answers")

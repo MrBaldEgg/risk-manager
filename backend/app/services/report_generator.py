@@ -9,6 +9,19 @@ from app.models.risk import Risk
 from app.models.user import User
 
 
+SWOT_LABELS = {
+    "swot_strength": "Сильные стороны",
+    "swot_weakness": "Слабые стороны",
+    "swot_opportunity": "Возможности",
+    "swot_threat": "Угрозы",
+}
+PEST_LABELS = {
+    "pest_political": "Политические факторы",
+    "pest_economic": "Экономические факторы",
+    "pest_social": "Социальные факторы",
+    "pest_technological": "Технологические факторы",
+}
+
 PRIORITY_LABELS = {
     "low": "Низкий",
     "medium": "Средний",
@@ -37,10 +50,11 @@ SPHERE_LABELS = {
 }
 
 
+# ---------- вспомогательные ----------
+
 def _priority_ru(value) -> str:
     if value is None:
         return "—"
-    # Enum → его value (строка)
     key = getattr(value, "value", value)
     return PRIORITY_LABELS.get(key, str(key))
 
@@ -78,11 +92,35 @@ def _risk_rows(risks: Iterable[Risk]) -> str:
     )
 
 
+def _matrix_section(title: str, labels: dict, items: list[dict]) -> str:
+    """Один блок матрицы (SWOT или PEST) с подкатегориями."""
+    if not items:
+        return ""
+    blocks = []
+    for cat, label in labels.items():
+        cat_items = [i for i in items if i["category"] == cat]
+        if not cat_items:
+            continue
+        lis = "".join(f"<li>{escape(i['text'])}</li>" for i in cat_items)
+        blocks.append(
+            f'<div class="matrix-block"><h3>{escape(label)}</h3><ul>{lis}</ul></div>'
+        )
+    if not blocks:
+        return ""
+    return f"<h2>{escape(title)}</h2>{''.join(blocks)}"
+
+
+# ---------- основной генератор ----------
+
 def build_report_html(
     project: Project,
     user: User,
     risks: list[Risk],
+    matrix_items: list[dict] | None = None,
 ) -> str:
+
+    matrix_items = matrix_items or []
+
     now = datetime.now().strftime("%d.%m.%Y %H:%M")
 
     # Сортировка: сначала высокие, внутри — по убыванию P×I
@@ -98,6 +136,9 @@ def build_report_html(
     high = sum(1 for r in risks if getattr(r.priority, "value", r.priority) == "high")
     medium = sum(1 for r in risks if getattr(r.priority, "value", r.priority) == "medium")
     low = sum(1 for r in risks if getattr(r.priority, "value", r.priority) == "low")
+
+    swot_html = _matrix_section("SWOT-анализ", SWOT_LABELS, matrix_items)
+    pest_html = _matrix_section("PEST-анализ", PEST_LABELS, matrix_items)
 
     top5 = risks_sorted[:5]
 
@@ -203,6 +244,12 @@ def build_report_html(
     color: #9ca3af;
     text-align: center;
   }}
+  .matrix-block {{ margin: 8px 0 12px; }}
+  .matrix-block h3 {{
+    font-size: 11pt; margin: 8px 0 4px; color: #1f2937;
+  }}
+  .matrix-block ul {{ margin: 0; padding-left: 18px; }}
+  .matrix-block li {{ margin: 2px 0; }}
 </style>
 </head>
 <body>
@@ -217,6 +264,8 @@ def build_report_html(
     <tr><td>Дата формирования</td><td>{now}</td></tr>
   </table>
   {description_html}
+  {swot_html}
+  {pest_html}
 
   <h2>Сводка по рискам</h2>
   <div class="stats">
@@ -255,6 +304,7 @@ def render_report_pdf(
     project: Project,
     user: User,
     risks: list[Risk],
+    matrix_items: list[dict] | None = None,
 ) -> bytes:
-    html = build_report_html(project, user, risks)
+    html = build_report_html(project, user, risks, matrix_items)
     return HTML(string=html).write_pdf()

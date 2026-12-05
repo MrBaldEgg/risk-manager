@@ -9,6 +9,9 @@ from app.models.risk import Risk
 from app.models.user import User
 from app.services.report_generator import render_report_pdf
 from urllib.parse import quote
+from app.models.answer import Answer
+from app.models.question import Question
+from app.models.risk_analysis import RiskAnalysis
 
 router = APIRouter()
 
@@ -38,7 +41,29 @@ async def download_project_report(
     )
     risks = list(risks_result.scalars().all())
 
-    pdf_bytes = render_report_pdf(project, current_user, risks)
+    latest_analysis_result = await db.execute(
+    select(RiskAnalysis)
+    .where(RiskAnalysis.project_id == project.id)
+    .order_by(RiskAnalysis.created_at.desc())
+    .limit(1)
+)
+    latest_analysis = latest_analysis_result.scalar_one_or_none()
+
+    matrix_items = []
+    if latest_analysis:
+        rows = await db.execute(
+            select(Answer, Question)
+            .join(Question, Answer.question_id == Question.id)
+            .where(Answer.analysis_id == latest_analysis.id)
+            .order_by(Question.order)
+        )
+        for answer, question in rows.all():
+            matrix_items.append({
+                "text": answer.text,
+                "category": answer.display_category or question.category,
+            })
+
+    pdf_bytes = render_report_pdf(project, current_user, risks, matrix_items)
 
     safe_ascii_name = "".join(
         c if c.isalnum() and ord(c) < 128 or c in " -_" else "_"

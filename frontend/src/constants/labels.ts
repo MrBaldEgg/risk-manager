@@ -20,14 +20,15 @@ export const STATUS_LABELS: Record<ProjectStatus, string> = {
 };
 
 export const QUESTION_CATEGORY_LABELS: Record<string, string> = {
-  SWOT_STRENGTH: 'SWOT · Сильные стороны',
-  SWOT_WEAKNESS: 'SWOT · Слабые стороны',
-  SWOT_OPPORTUNITY: 'SWOT · Возможности',
-  SWOT_THREAT: 'SWOT · Угрозы',
-  PEST_POLITICAL: 'PEST · Политические',
-  PEST_ECONOMIC: 'PEST · Экономические',
-  PEST_SOCIAL: 'PEST · Социальные',
-  PEST_TECHNOLOGICAL: 'PEST · Технологические',
+  swot_strength: 'SWOT · Сильные стороны',
+  swot_weakness: 'SWOT · Слабые стороны',
+  swot_opportunity: 'SWOT · Возможности',
+  swot_threat: 'SWOT · Угрозы',
+  pest_political: 'PEST · Политические',
+  pest_economic: 'PEST · Экономические',
+  pest_social: 'PEST · Социальные',
+  pest_technological: 'PEST · Технологические',
+  free_form: 'Свободный ответ',
 };
 
 export function categoryLabel(category: string): string {

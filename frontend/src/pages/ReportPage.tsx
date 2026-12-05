@@ -2,20 +2,69 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getProject } from '../api/projects';
 import { listProjectRisks } from '../api/risks';
+import { getProjectMatrix } from '../api/matrix';
 import { downloadProjectReport } from '../api/reports';
 import { ApiError } from '../api/client';
+import { SWOT_QUADRANTS, PEST_QUADRANTS } from '../constants/matrices';
 import {
   RISK_CATEGORY_LABELS,
   RISK_PRIORITY_LABELS,
   SPHERE_LABELS,
   priorityColor,
 } from '../constants/labels';
-import type { ProjectResponse, RiskResponse } from '../types/api';
+import type {
+  MatrixGroup,
+  MatrixItem,
+  ProjectResponse,
+  RiskResponse,
+} from '../types/api';
+
+function MatrixSection({
+  title,
+  items,
+  quadrants,
+}: {
+  title: string;
+  items: MatrixItem[];
+  quadrants: { key: string; label: string }[];
+}) {
+  const nonEmpty = quadrants
+    .map((q) => ({
+      label: q.label,
+      items: items.filter((i) => i.category === q.key),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  if (nonEmpty.length === 0) return null;
+
+  return (
+    <>
+      <h2 className="report-section-title">{title}</h2>
+      <div className="report-matrix">
+        {nonEmpty.map((group) => (
+          <div key={group.label} className="report-matrix-block">
+            <h3>{group.label}</h3>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.id}>{item.text}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export default function ReportPage() {
   const { id: projectId } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectResponse | null>(null);
   const [risks, setRisks] = useState<RiskResponse[]>([]);
+  const [matrix, setMatrix] = useState<MatrixGroup>({
+    swot: [],
+    pest: [],
+    analysis_id: null,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -23,10 +72,15 @@ export default function ReportPage() {
 
   useEffect(() => {
     if (!projectId) return;
-    Promise.all([getProject(projectId), listProjectRisks(projectId)])
-      .then(([p, r]) => {
+    Promise.all([
+      getProject(projectId),
+      listProjectRisks(projectId),
+      getProjectMatrix(projectId),
+    ])
+      .then(([p, r, m]) => {
         setProject(p);
         setRisks(r);
+        setMatrix(m);
       })
       .catch((err) =>
         setError(
@@ -82,6 +136,8 @@ export default function ReportPage() {
     );
   }
 
+  const hasMatrix = matrix.swot.length + matrix.pest.length > 0;
+
   return (
     <>
       <Link to={`/projects/${project.id}`} className="back-link">
@@ -90,17 +146,14 @@ export default function ReportPage() {
 
       <div className="page-header">
         <h1>Отчёт по проекту</h1>
-        <button
-          className="btn"
-          onClick={onDownload}
-          disabled={downloading}
-        >
+        <button className="btn" onClick={onDownload} disabled={downloading}>
           {downloading ? 'Формируем PDF…' : 'Скачать PDF'}
         </button>
       </div>
 
       {downloadError && <div className="form-error">{downloadError}</div>}
 
+      {/* Информация о проекте */}
       <div className="report-card">
         <h2>{project.name}</h2>
         <div className="report-meta">
@@ -120,6 +173,27 @@ export default function ReportPage() {
         )}
       </div>
 
+      {/* Матрицы SWOT и PEST */}
+      {hasMatrix ? (
+        <>
+          <MatrixSection
+            title="SWOT-анализ"
+            items={matrix.swot}
+            quadrants={SWOT_QUADRANTS}
+          />
+          <MatrixSection
+            title="PEST-анализ"
+            items={matrix.pest}
+            quadrants={PEST_QUADRANTS}
+          />
+        </>
+      ) : (
+        <p className="muted" style={{ marginTop: '1.5rem' }}>
+          Матрицы SWOT и PEST появятся после прохождения анкеты.
+        </p>
+      )}
+
+      {/* Сводка по рискам */}
       <h2 className="report-section-title">Сводка по рискам</h2>
       <div className="risk-stats">
         <span className="stat stat-high">Высоких: {stats.high}</span>
@@ -128,11 +202,12 @@ export default function ReportPage() {
         <span className="stat">Всего: {risks.length}</span>
       </div>
 
+      {/* Топ-5 рисков */}
       <h2 className="report-section-title">Топ-5 приоритетных рисков</h2>
 
       {top5.length === 0 ? (
         <div className="empty-state">
-          <p>Рисков пока нет — сформировать отчёт можно после прохождения анкеты.</p>
+          <p>Рисков пока нет — сформировать отчёт можно после анкеты.</p>
           <Link
             to={`/projects/${project.id}/questionnaire`}
             className="btn"
@@ -168,9 +243,7 @@ export default function ReportPage() {
                       className="report-priority"
                       style={{ color: priorityColor(r.priority) }}
                     >
-                      {r.priority
-                        ? RISK_PRIORITY_LABELS[r.priority]
-                        : '—'}
+                      {r.priority ? RISK_PRIORITY_LABELS[r.priority] : '—'}
                     </span>
                   </td>
                 </tr>
@@ -179,6 +252,7 @@ export default function ReportPage() {
           </table>
         </div>
       )}
+
     </>
   );
 }

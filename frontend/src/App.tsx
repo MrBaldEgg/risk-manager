@@ -60,14 +60,6 @@ export default function App() {
             }
           />
           <Route
-            path="/projects/:id/risks"
-            element={
-              <Protected>
-                <RisksPage />
-              </Protected>
-            }
-          />
-          <Route
             path="/projects/:id/report"
             element={
               <Protected>

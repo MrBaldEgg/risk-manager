@@ -130,3 +130,33 @@ export interface RiskUpdate {
   probability?: number;
   impact?: number;
 }
+
+export type MatrixCategory =
+  | 'swot_strength'
+  | 'swot_weakness'
+  | 'swot_opportunity'
+  | 'swot_threat'
+  | 'pest_political'
+  | 'pest_economic'
+  | 'pest_social'
+  | 'pest_technological';
+
+export interface MatrixItem {
+  id: string;
+  text: string;
+  category: MatrixCategory;
+  original_category: string;
+  question_id: string;
+  order: number;
+}
+
+export interface MatrixGroup {
+  swot: MatrixItem[];
+  pest: MatrixItem[];
+  analysis_id: string | null;
+}
+
+export interface MatrixItemCreate {
+  category: MatrixCategory;
+  text: string;
+}

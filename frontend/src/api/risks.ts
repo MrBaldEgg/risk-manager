@@ -1,5 +1,6 @@
 import { apiRequest } from './client';
 import type { RiskResponse, RiskUpdate } from '../types/api';
+import type { RiskCategory } from '../types/api';
 
 export async function listProjectRisks(
   projectId: string,
@@ -28,5 +29,40 @@ export async function deleteRisk(
   return apiRequest<void>(
     `/api/v1/projects/${projectId}/risks/${riskId}`,
     { method: 'DELETE' },
+  );
+}
+
+
+export interface RiskCreatePayload {
+  title: string;
+  description?: string | null;
+  category?: RiskCategory;
+  probability?: number;
+  impact?: number;
+  project_id: string;
+}
+
+export async function createRisk(
+  projectId: string,
+  payload: RiskCreatePayload,
+): Promise<RiskResponse> {
+  return apiRequest<RiskResponse>(`/api/v1/projects/${projectId}/risks/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface ConcernResult {
+  analysis_id: string;
+  risks: RiskResponse[];
+}
+
+export async function submitConcern(
+  projectId: string,
+  text: string,
+): Promise<ConcernResult> {
+  return apiRequest<ConcernResult>(
+    `/api/v1/projects/${projectId}/risks/concern`,
+    { method: 'POST', body: JSON.stringify({ text }) },
   );
 }

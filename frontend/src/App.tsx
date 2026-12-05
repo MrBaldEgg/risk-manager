@@ -9,6 +9,7 @@ import ProjectCreatePage from './pages/ProjectCreatePage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import QuestionnairePage from './pages/QuestionnairePage';
 import RisksPage from './pages/RisksPage';
+import ReportPage from './pages/ReportPage';
 import './App.css';
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -63,6 +64,14 @@ export default function App() {
             element={
               <Protected>
                 <RisksPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/projects/:id/report"
+            element={
+              <Protected>
+                <ReportPage />
               </Protected>
             }
           />

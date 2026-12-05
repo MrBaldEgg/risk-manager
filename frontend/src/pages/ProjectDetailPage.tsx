@@ -88,6 +88,12 @@ export default function ProjectDetailPage() {
         <Link to={`/projects/${project.id}/questionnaire`} className="btn">
           Пройти анкету рисков
         </Link>
+        <Link to={`/projects/${project.id}/risks`} className="btn btn-secondary">
+          Риски проекта
+        </Link>
+        <Link to={`/projects/${project.id}/report`} className="btn btn-secondary">
+          Отчёт
+        </Link>
         <button className="btn btn-danger" onClick={onDelete}>
           Удалить проект
         </button>

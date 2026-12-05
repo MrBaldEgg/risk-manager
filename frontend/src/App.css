@@ -628,3 +628,89 @@
   flex: 1;
   accent-color: #2563eb;
 }
+
+/* === Страница отчёта === */
+.report-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-bottom: 1rem;
+}
+
+.report-card h2 {
+  margin: 0 0 0.75rem;
+}
+
+.report-meta {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.report-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.report-meta .label {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.report-meta .value {
+  font-weight: 500;
+}
+
+.report-description {
+  margin: 0.75rem 0 0;
+  color: #374151;
+  line-height: 1.55;
+}
+
+.report-section-title {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.report-table-wrap {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.92rem;
+}
+
+.report-table th {
+  background: #f9fafb;
+  color: #374151;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.report-table td.num {
+  text-align: center;
+  width: 48px;
+}
+
+.report-priority {
+  font-weight: 600;
+}

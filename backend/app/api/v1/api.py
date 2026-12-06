@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import auth, projects, risks, questionnaire
 from app.api.v1.endpoints import reports
 from app.api.v1.endpoints import matrix
+from app.api.v1.endpoints import solutions
 
 
 api_router = APIRouter()
@@ -27,4 +28,10 @@ api_router.include_router(
     matrix.router,
     prefix="/projects",
     tags=["matrix"],
+)
+
+api_router.include_router(
+    solutions.router,
+    prefix="/projects",
+    tags=["solutions"],
 )

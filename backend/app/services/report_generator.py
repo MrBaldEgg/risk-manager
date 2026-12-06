@@ -1,6 +1,6 @@
 from datetime import datetime
 from html import escape
-from typing import Iterable
+from typing import Iterable, Optional
 
 from weasyprint import HTML
 
@@ -110,16 +110,47 @@ def _matrix_section(title: str, labels: dict, items: list[dict]) -> str:
     return f"<h2>{escape(title)}</h2>{''.join(blocks)}"
 
 
+def _recommendations_section(recommendations: list[dict]) -> str:
+    """Блок рекомендаций по высокоприоритетным рискам."""
+    if not recommendations:
+        return ""
+
+    parts = []
+    for rec in recommendations:
+        rec_category_ru = CATEGORY_LABELS.get(rec["risk_category"], rec["risk_category"])
+        tpl_lis = "".join(
+            f'<li>{escape(t["title"])} <span class="tpl-duration">· {t["duration_days"]} дней</span></li>'
+            for t in rec["templates"]
+        )
+        parts.append(
+            f"""
+            <div class="rec-block">
+              <div class="rec-risk-title">{escape(rec["risk_title"])}</div>
+              <div class="rec-risk-meta">
+                {escape(rec_category_ru)} · P={rec["probability"]} × I={rec["impact"]} = {rec["product"]}
+              </div>
+              <ul class="rec-list">{tpl_lis}</ul>
+            </div>
+            """
+        )
+
+    return (
+        "<h2>Рекомендованные действия по приоритетным рискам</h2>"
+        + "".join(parts)
+    )
+
+
 # ---------- основной генератор ----------
 
 def build_report_html(
     project: Project,
     user: User,
     risks: list[Risk],
-    matrix_items: list[dict] | None = None,
+    matrix_items: Optional[list[dict]] = None,
+    recommendations: Optional[list[dict]] = None,
 ) -> str:
-
     matrix_items = matrix_items or []
+    recommendations = recommendations or []
 
     now = datetime.now().strftime("%d.%m.%Y %H:%M")
 
@@ -139,6 +170,7 @@ def build_report_html(
 
     swot_html = _matrix_section("SWOT-анализ", SWOT_LABELS, matrix_items)
     pest_html = _matrix_section("PEST-анализ", PEST_LABELS, matrix_items)
+    recommendations_html = _recommendations_section(recommendations)
 
     top5 = risks_sorted[:5]
 
@@ -250,6 +282,37 @@ def build_report_html(
   }}
   .matrix-block ul {{ margin: 0; padding-left: 18px; }}
   .matrix-block li {{ margin: 2px 0; }}
+
+  /* === Рекомендации === */
+  .rec-block {{
+    border-left: 3px solid #dc2626;
+    padding: 6px 0 6px 12px;
+    margin: 12px 0;
+    page-break-inside: avoid;
+  }}
+  .rec-risk-title {{
+    font-weight: 600;
+    font-size: 11pt;
+    color: #991b1b;
+    margin-bottom: 2px;
+  }}
+  .rec-risk-meta {{
+    font-size: 9pt;
+    color: #6b7280;
+    margin-bottom: 6px;
+  }}
+  .rec-list {{
+    margin: 0;
+    padding-left: 18px;
+  }}
+  .rec-list li {{
+    margin: 3px 0;
+    font-size: 10pt;
+  }}
+  .tpl-duration {{
+    color: #6b7280;
+    font-size: 9pt;
+  }}
 </style>
 </head>
 <body>
@@ -293,6 +356,8 @@ def build_report_html(
     </tbody>
   </table>
 
+  {recommendations_html}
+
   <div class="footer">
     Сформировано автоматически системой АСУР-МП
   </div>
@@ -304,7 +369,10 @@ def render_report_pdf(
     project: Project,
     user: User,
     risks: list[Risk],
-    matrix_items: list[dict] | None = None,
+    matrix_items: Optional[list[dict]] = None,
+    recommendations: Optional[list[dict]] = None,
 ) -> bytes:
-    html = build_report_html(project, user, risks, matrix_items)
+    html = build_report_html(
+        project, user, risks, matrix_items, recommendations
+    )
     return HTML(string=html).write_pdf()

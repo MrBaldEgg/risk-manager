@@ -10,5 +10,10 @@ __all__ = [
     "Question", "QuestionCategory",
     "RiskAnalysis", "AnalysisStatus",
     "Answer",
-    "MatrixPoint"
+    "MatrixPoint",
+    "TemplateSolution",
+    "SolutionStepTemplate",
+    "RiskSolution",
+    "RiskSolutionStep",
+    "RiskSolutionStatus",
 ]

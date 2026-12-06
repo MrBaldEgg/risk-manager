@@ -19,5 +19,5 @@ bcrypt==3.2.2
 
 # Utils
 email-validator==2.2.0
-
 weasyprint==62.3
+spacy>=3.7.0

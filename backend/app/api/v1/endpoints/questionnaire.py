@@ -134,7 +134,14 @@ async def submit_questionnaire(
             db.add(mp)
 
     # Генерация рисков
-    generated_risks = risk_generator.analyze_answers(answers)
+    question_categories = {
+        answer.id: getattr(questions_map[answer.question_id].category, "value",
+                        questions_map[answer.question_id].category)
+        for answer in answers
+        if answer.question_id in questions_map
+    }
+
+    generated_risks = risk_generator.analyze_answers(answers, question_categories)
 
     # Привязка к проекту
     for risk in generated_risks:

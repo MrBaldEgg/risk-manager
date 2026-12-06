@@ -244,7 +244,9 @@ async def submit_concern(
     db.add(answer)
     await db.flush()
 
-    generated = risk_generator.analyze_answers([answer])
+    generated = risk_generator.analyze_answers(
+        [answer], {answer.id: "free_form"}
+    )
     generated = [r for r in generated if r.title != "Неопределенный риск"]
 
     if not generated:

@@ -66,3 +66,12 @@ export async function submitConcern(
     { method: 'POST', body: JSON.stringify({ text }) },
   );
 }
+
+export async function getRisk(
+  projectId: string,
+  riskId: string,
+): Promise<RiskResponse> {
+  return apiRequest<RiskResponse>(
+    `/api/v1/projects/${projectId}/risks/${riskId}`,
+  );
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { RiskResponse, RiskUpdate } from '../types/api';
 import {
   RISK_CATEGORY_LABELS,
@@ -6,7 +7,42 @@ import {
   priorityColor,
 } from '../constants/labels';
 
+const SCORE_COLORS = ['#23a55a', '#7db83a', '#f0b232', '#ed8e38', '#da373c'];
+
+function ScoreSelector({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="score-selector" role="radiogroup">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`Оценка ${n}`}
+          className={`score-square ${n <= value ? 'active' : ''}`}
+          style={
+            { '--score-color': SCORE_COLORS[n - 1] } as React.CSSProperties
+          }
+          onClick={() => onChange(n)}
+          disabled={disabled}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface Props {
+  projectId: string;
   risks: RiskResponse[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -14,6 +50,7 @@ interface Props {
 }
 
 export default function RiskList({
+  projectId,
   risks,
   selectedId,
   onSelect,
@@ -82,11 +119,16 @@ export default function RiskList({
                       fontWeight: 600,
                     }}
                   >
-                    {r.priority
-                      ? RISK_PRIORITY_LABELS[r.priority]
-                      : '—'}
+                    {r.priority ? RISK_PRIORITY_LABELS[r.priority] : '—'}
                   </span>
                 </div>
+                <Link
+                  to={`/projects/${projectId}/risks/${r.id}`}
+                  className="risk-solution-link"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Решение →
+                </Link>
               </div>
             </div>
 
@@ -97,32 +139,22 @@ export default function RiskList({
                 )}
 
                 <div className="risk-controls">
-                  <label>
-                    Вероятность: <strong>{r.probability}</strong>
-                    <input
-                      type="range"
-                      min={1}
-                      max={5}
+                  <div className="risk-control-row">
+                    <span className="risk-control-label">Вероятность</span>
+                    <ScoreSelector
                       value={r.probability}
+                      onChange={(v) => save(r.id, 'probability', v)}
                       disabled={saving}
-                      onChange={(e) =>
-                        save(r.id, 'probability', Number(e.target.value))
-                      }
                     />
-                  </label>
-                  <label>
-                    Влияние: <strong>{r.impact}</strong>
-                    <input
-                      type="range"
-                      min={1}
-                      max={5}
+                  </div>
+                  <div className="risk-control-row">
+                    <span className="risk-control-label">Влияние</span>
+                    <ScoreSelector
                       value={r.impact}
+                      onChange={(v) => save(r.id, 'impact', v)}
                       disabled={saving}
-                      onChange={(e) =>
-                        save(r.id, 'impact', Number(e.target.value))
-                      }
                     />
-                  </label>
+                  </div>
                 </div>
 
                 {saving && <span className="muted">Сохраняем…</span>}

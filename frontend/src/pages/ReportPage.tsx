@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getProject } from '../api/projects';
 import { listProjectRisks } from '../api/risks';
 import { getProjectMatrix } from '../api/matrix';
+import { getRecommendations } from '../api/solutions';
 import { downloadProjectReport } from '../api/reports';
 import { ApiError } from '../api/client';
 import { SWOT_QUADRANTS, PEST_QUADRANTS } from '../constants/matrices';
@@ -17,6 +18,7 @@ import type {
   MatrixItem,
   ProjectResponse,
   RiskResponse,
+  SolutionTemplate,
 } from '../types/api';
 
 function MatrixSection({
@@ -56,6 +58,11 @@ function MatrixSection({
   );
 }
 
+interface RecommendationItem {
+  risk: RiskResponse;
+  templates: SolutionTemplate[];
+}
+
 export default function ReportPage() {
   const { id: projectId } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectResponse | null>(null);
@@ -65,6 +72,9 @@ export default function ReportPage() {
     pest: [],
     analysis_id: null,
   });
+  const [recommendations, setRecommendations] = useState<RecommendationItem[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -72,15 +82,46 @@ export default function ReportPage() {
 
   useEffect(() => {
     if (!projectId) return;
+    setLoading(true);
     Promise.all([
       getProject(projectId),
       listProjectRisks(projectId),
       getProjectMatrix(projectId),
     ])
-      .then(([p, r, m]) => {
+      .then(async ([p, r, m]) => {
         setProject(p);
         setRisks(r);
         setMatrix(m);
+
+        // Рекомендации подгружаем только для high-рисков,
+        // отсортированных по P×I убыванию
+        const high = r
+          .filter((x) => x.priority === 'high')
+          .sort(
+            (a, b) => b.probability * b.impact - a.probability * a.impact,
+          );
+
+        if (high.length === 0) {
+          setRecommendations([]);
+          return;
+        }
+
+        const results = await Promise.allSettled(
+          high.map((risk) => getRecommendations(projectId, risk.id)),
+        );
+
+        const recs: RecommendationItem[] = [];
+        high.forEach((risk, i) => {
+          const res = results[i];
+          if (res.status === 'fulfilled' && res.value.length > 0) {
+            recs.push({
+              risk,
+              templates: res.value.slice(0, 3),
+            });
+          }
+        });
+
+        setRecommendations(recs);
       })
       .catch((err) =>
         setError(
@@ -253,6 +294,40 @@ export default function ReportPage() {
         </div>
       )}
 
+      {/* Рекомендованные действия по high-рискам */}
+      {recommendations.length > 0 && (
+        <>
+          <h2 className="report-section-title">
+            Рекомендованные действия по приоритетным рискам
+          </h2>
+          <div className="report-recommendations">
+            {recommendations.map(({ risk, templates }) => (
+              <div key={risk.id} className="report-rec">
+                <Link
+                  to={`/projects/${project.id}/risks/${risk.id}`}
+                  className="report-rec-title"
+                >
+                  {risk.title}
+                </Link>
+                <div className="report-rec-meta">
+                  {RISK_CATEGORY_LABELS[risk.category]} · P={risk.probability}{' '}
+                  × I={risk.impact} = {risk.probability * risk.impact}
+                </div>
+                <ul className="report-rec-list">
+                  {templates.map((t) => (
+                    <li key={t.id}>
+                      {t.title}{' '}
+                      <span className="report-rec-duration">
+                        · {t.duration_days} дней
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }

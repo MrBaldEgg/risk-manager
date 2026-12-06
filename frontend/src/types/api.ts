@@ -160,3 +160,55 @@ export interface MatrixItemCreate {
   category: MatrixCategory;
   text: string;
 }
+
+export type RiskSolutionStatus = 'active' | 'completed' | 'overdue';
+
+export interface SolutionStepTemplate {
+  id: string;
+  order: number;
+  title: string;
+  offset_days: number;
+}
+
+export interface SolutionTemplate {
+  id: string;
+  risk_category: string;
+  business_sphere?: string | null;
+  title: string;
+  description?: string | null;
+  duration_days: number;
+  steps: SolutionStepTemplate[];
+}
+
+export interface RiskSolutionStep {
+  id: string;
+  order: number;
+  title: string;
+  due_date: string;
+  completed_at?: string | null;
+}
+
+export interface RiskSolution {
+  id: string;
+  risk_id: string;
+  risk_title?: string | null;
+  template_id?: string | null;
+  title: string;
+  start_date: string;
+  end_date: string;
+  status: RiskSolutionStatus;
+  completed_at?: string | null;
+  steps: RiskSolutionStep[];
+}
+
+export interface UpdateSolutionStepPayload {
+  title?: string;
+  due_date?: string;
+  completed?: boolean;
+}
+
+export interface UpdateSolutionPayload {
+  title?: string;
+  start_date?: string;
+  end_date?: string;
+}

@@ -7,6 +7,7 @@ import {
   getProjectMatrix,
   updateMatrixItem,
 } from '../api/matrix';
+import { listProjectSolutions } from '../api/solutions';
 import { ApiError } from '../api/client';
 import RiskMatrix from '../components/RiskMatrix';
 import RiskList from '../components/RiskList';
@@ -14,6 +15,8 @@ import MatrixBoard from '../components/MatrixBoard';
 import MatrixPointModal from '../components/MatrixPointModal';
 import RiskFormModal from '../components/RiskFormModal';
 import ConcernModal from '../components/ConcernModal';
+import CalendarTimeline from '../components/CalendarTimeline';
+import HistoryPanel from '../components/HistoryPanel';
 import { SWOT_QUADRANTS, PEST_QUADRANTS } from '../constants/matrices';
 import { SPHERE_LABELS, STATUS_LABELS } from '../constants/labels';
 import type {
@@ -21,6 +24,7 @@ import type {
   MatrixGroup,
   ProjectResponse,
   RiskResponse,
+  RiskSolution,
   RiskUpdate,
 } from '../types/api';
 
@@ -35,6 +39,7 @@ export default function ProjectDetailPage() {
     pest: [],
     analysis_id: null,
   });
+  const [solutions, setSolutions] = useState<RiskSolution[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedRiskId, setSelectedRiskId] = useState<string | null>(null);
@@ -48,10 +53,11 @@ export default function ProjectDetailPage() {
 
   const reloadAll = async () => {
     if (!id) return;
-    const [pR, rR, mR] = await Promise.allSettled([
+    const [pR, rR, mR, sR] = await Promise.allSettled([
       getProject(id),
       listProjectRisks(id),
       getProjectMatrix(id),
+      listProjectSolutions(id),
     ]);
     if (pR.status === 'fulfilled') setProject(pR.value);
     if (rR.status === 'fulfilled') {
@@ -61,6 +67,7 @@ export default function ProjectDetailPage() {
       }
     }
     if (mR.status === 'fulfilled') setMatrix(mR.value);
+    if (sR.status === 'fulfilled') setSolutions(sR.value);
   };
 
   useEffect(() => {
@@ -70,8 +77,9 @@ export default function ProjectDetailPage() {
       getProject(id),
       listProjectRisks(id),
       getProjectMatrix(id),
+      listProjectSolutions(id),
     ])
-      .then(([pR, rR, mR]) => {
+      .then(([pR, rR, mR, sR]) => {
         if (pR.status === 'rejected') {
           setError(
             pR.reason instanceof ApiError
@@ -86,17 +94,23 @@ export default function ProjectDetailPage() {
           if (rR.value.length > 0) setSelectedRiskId(rR.value[0].id);
         }
         if (mR.status === 'fulfilled') setMatrix(mR.value);
+        if (sR.status === 'fulfilled') setSolutions(sR.value);
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const onMoveMatrixItem = async (itemId: string, newCat: MatrixCategory) => {
+  const onMoveMatrixItem = async (
+    itemId: string,
+    newCat: MatrixCategory,
+  ) => {
     try {
       await updateMatrixItem(itemId, { display_category: newCat });
       await reloadAll();
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Не удалось переместить');
+      alert(
+        err instanceof ApiError ? err.message : 'Не удалось переместить',
+      );
     }
   };
 
@@ -105,12 +119,17 @@ export default function ProjectDetailPage() {
       await updateMatrixItem(itemId, { text: newText });
       await reloadAll();
     } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Не удалось сохранить');
+      alert(
+        err instanceof ApiError ? err.message : 'Не удалось сохранить',
+      );
     }
   };
 
   const onDeletePoint = async (itemId: string) => {
-    if (!confirm('Удалить пункт? Риски, созданные из него, останутся.')) return;
+    if (
+      !confirm('Удалить пункт? Риски, созданные из него, останутся.')
+    )
+      return;
     try {
       await deleteMatrixPoint(itemId);
       await reloadAll();
@@ -143,19 +162,30 @@ export default function ProjectDetailPage() {
     return { high, medium, low };
   }, [risks]);
 
+  // В календаре — только активные и просроченные (завершённые в истории)
+  const calendarSolutions = useMemo(
+    () => solutions.filter((s) => s.status !== 'completed'),
+    [solutions],
+  );
+
   if (loading) return <p className="muted">Загрузка…</p>;
+
   if (error || !project) {
     return (
       <>
         <div className="form-error">{error || 'Проект не найден'}</div>
-        <Link to="/projects" className="back-link">← К проектам</Link>
+        <Link to="/projects" className="back-link">
+          ← К проектам
+        </Link>
       </>
     );
   }
 
   return (
     <>
-      <Link to="/projects" className="back-link">← К проектам</Link>
+      <Link to="/projects" className="back-link">
+        ← К проектам
+      </Link>
 
       <div className="page-header">
         <h1>{project.name}</h1>
@@ -184,12 +214,18 @@ export default function ProjectDetailPage() {
       </div>
 
       <div className="detail-actions">
-        <Link to={`/projects/${project.id}/questionnaire`} className="btn">
+        <Link
+          to={`/projects/${project.id}/questionnaire`}
+          className="btn"
+        >
           {matrix.swot.length + matrix.pest.length > 0
             ? 'Пройти анкету заново'
             : 'Пройти анкету рисков'}
         </Link>
-        <Link to={`/projects/${project.id}/report`} className="btn btn-secondary">
+        <Link
+          to={`/projects/${project.id}/report`}
+          className="btn btn-secondary"
+        >
           Отчёт
         </Link>
         <button className="btn btn-danger" onClick={onDelete}>
@@ -197,6 +233,22 @@ export default function ProjectDetailPage() {
         </button>
       </div>
 
+      {/* === КАЛЕНДАРЬ + ИСТОРИЯ === */}
+      <div className="calendar-layout">
+        <div className="calendar-col">
+          <h2 className="section-title">Календарь планов</h2>
+          <CalendarTimeline
+            projectId={project.id}
+            solutions={calendarSolutions}
+          />
+        </div>
+        <div className="history-col">
+          <h2 className="section-title">История</h2>
+          <HistoryPanel projectId={project.id} solutions={solutions} />
+        </div>
+      </div>
+
+      {/* === SWOT === */}
       <h2 className="section-title">SWOT-анализ</h2>
       <MatrixBoard
         title=""
@@ -208,6 +260,7 @@ export default function ProjectDetailPage() {
         onDelete={onDeletePoint}
       />
 
+      {/* === PEST === */}
       <h2 className="section-title">PEST-анализ</h2>
       <MatrixBoard
         title=""
@@ -219,16 +272,22 @@ export default function ProjectDetailPage() {
         onDelete={onDeletePoint}
       />
 
+      {/* === МАТРИЦА РИСКОВ === */}
       <div className="section-header">
         <h2 className="section-title">Матрица рисков</h2>
         <div className="section-actions">
           <button
+            type="button"
             className="btn btn-secondary"
             onClick={() => setConcernOpen(true)}
           >
-            💬 Поделиться переживанием
+            Поделиться переживанием
           </button>
-          <button className="btn" onClick={() => setRiskFormOpen(true)}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setRiskFormOpen(true)}
+          >
             + Добавить риск
           </button>
         </div>
@@ -236,16 +295,24 @@ export default function ProjectDetailPage() {
 
       {risks.length === 0 ? (
         <div className="empty-state">
-          <p>Рисков пока нет.</p>
+          <p>
+            Рисков пока нет. Пройдите анкету, добавьте риск вручную или
+            поделитесь переживанием.
+          </p>
         </div>
       ) : (
         <>
           <div className="risk-stats">
-            <span className="stat stat-high">Высоких: {riskStats.high}</span>
-            <span className="stat stat-medium">Средних: {riskStats.medium}</span>
+            <span className="stat stat-high">
+              Высоких: {riskStats.high}
+            </span>
+            <span className="stat stat-medium">
+              Средних: {riskStats.medium}
+            </span>
             <span className="stat stat-low">Низких: {riskStats.low}</span>
             <span className="stat">Всего: {risks.length}</span>
           </div>
+
           <div className="risks-layout">
             <div className="risks-matrix-col">
               <RiskMatrix
@@ -256,6 +323,7 @@ export default function ProjectDetailPage() {
             </div>
             <div className="risks-list-col">
               <RiskList
+                projectId={project.id}
                 risks={risks}
                 selectedId={selectedRiskId}
                 onSelect={setSelectedRiskId}

@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,6 +28,9 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
+      <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem' }}>
+        <ThemeToggle />
+      </div>
       <form onSubmit={onSubmit} className="auth-form">
         <h1>Вход</h1>
         {error && <div className="form-error">{error}</div>}

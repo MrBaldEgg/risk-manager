@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { SPHERE_LABELS } from '../constants/labels';
 import type { BusinessSphere } from '../types/api';
 
+
 const SPHERES = Object.keys(SPHERE_LABELS) as BusinessSphere[];
 
 export default function ProjectCreatePage() {

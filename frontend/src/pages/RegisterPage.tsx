@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { register } from '../api/auth';
 import { ApiError } from '../api/client';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function RegisterPage() {
   const { login } = useAuth();
@@ -31,7 +32,6 @@ export default function RegisterPage() {
         full_name: form.full_name || undefined,
         company_name: form.company_name || undefined,
       });
-      // сразу логиним, чтобы не заставлять вводить пароль второй раз
       await login(form.email, form.password);
       navigate('/projects');
     } catch (err) {
@@ -45,6 +45,9 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-page">
+      <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem' }}>
+        <ThemeToggle />
+      </div>
       <form onSubmit={onSubmit} className="auth-form">
         <h1>Регистрация</h1>
         {error && <div className="form-error">{error}</div>}

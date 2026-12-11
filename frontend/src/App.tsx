@@ -8,7 +8,6 @@ import ProjectsPage from './pages/ProjectsPage';
 import ProjectCreatePage from './pages/ProjectCreatePage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import QuestionnairePage from './pages/QuestionnairePage';
-import RisksPage from './pages/RisksPage';
 import ReportPage from './pages/ReportPage';
 import RiskDetailPage from './pages/RiskDetailPage';
 import './App.css';
